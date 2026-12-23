@@ -1,0 +1,27 @@
+{
+  "name": "impactify",
+  "version": "0.1.0",
+  "description": "Turn any recording into weapon and spell impacts: attack and defense sets, elements, listening tests and short videos. Runs in the browser.",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Daniel Sandner (https://orcid.org/0000-0002-1041-814X)",
+  "homepage": "https://eigensoundlab.github.io/impactify/",
+  "repository": { "type": "git", "url": "git+https://github.com/eigensoundlab/impactify.git" },
+  "bugs": { "url": "https://github.com/eigensoundlab/impactify/issues" },
+  "keywords": ["sound design", "sfx", "game audio", "impact", "weapon sounds", "spell sounds", "foley", "web audio", "dsp", "procedural audio"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test \"tests/*.test.js\"",
+    "lint": "eslint .",
+    "build": "node scripts/build.mjs",
+    "film": "node scripts/film.mjs",
+    "check": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "eslint": "9.17.0",
+    "globals": "15.14.0"
+  }
+}
