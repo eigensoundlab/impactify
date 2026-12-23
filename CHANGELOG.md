@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- DOI for all versions, 10.5281/zenodo.25555464, in `CITATION.cff` and the README.
 - **Send to SFX Workbench:** a sound with its layers (hit, body, shell, element and tail) or a whole matched set goes into
   SFX Workbench's library. The layers include their share of the saturation, so they add up to the sound.
 - **Character,** made with Playhead 0.4.0: Punchy (layers moved to strike together), Wide (what follows the hit spreads out),

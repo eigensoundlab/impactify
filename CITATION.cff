@@ -10,6 +10,11 @@ authors:
 repository-code: "https://github.com/eigensoundlab/impactify"
 url: "https://eigensoundlab.github.io/impactify/"
 license: Apache-2.0
+doi: 10.5281/zenodo.25555464
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25555464
+    description: "All versions (concept DOI). Each release also has a DOI of its own on Zenodo."
 version: 0.1.0
 date-released: 2026-12-23
 keywords:

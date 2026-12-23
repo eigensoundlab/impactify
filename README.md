@@ -1,5 +1,7 @@
 # Impactify
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25555464.svg)](https://doi.org/10.5281/zenodo.25555464)
+
 Turn any recording into weapon and spell impacts. Drop in a crushed can, a torn sheet of paper or a tap on foil; get a
 hit, a deflect, a heavy block, an absorb and a guard break that belong together, in thirteen styles from fire and frost
 to implosion.
@@ -75,8 +77,10 @@ The test sounds in [sounds/](sounds/README.md) are CC0. A dedicated CC0 recordin
 
 ## Citation
 
-If you use Impactify in research or teaching, please cite it using [CITATION.cff](CITATION.cff). Author: Daniel Sandner
-([ORCID 0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X)). A DOI will be added with the first release.
+If you use Impactify in research or teaching, please cite it with the DOI
+[10.5281/zenodo.25555464](https://doi.org/10.5281/zenodo.25555464), which stands for all versions (each release also has a
+DOI of its own on Zenodo), or using [CITATION.cff](CITATION.cff). Author: Daniel Sandner
+([ORCID 0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X)).
 
 ## Licence
 
