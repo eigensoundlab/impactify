@@ -21,9 +21,11 @@ its signal processing and its look. The engine may later run inside SFX Workbenc
 
 ```
 src/engine/    pure: kit.js (helpers), impactify.js (cast, outcome, strike, finish, family), elements.js (the styles)
+src/playhead/  character.js: the characters, made with Playhead; pure like the engine, but asynchronous
+src/send.js    Send to SFX Workbench: the message and the window
 src/video/     scene.js (the crash-test scene), film.js (layout, timing, soundtrack), make.js (plan to film), logo.js
 src/main.js    the page
-src/vendor/    SFX Workbench's dsp and io, copied unchanged; see src/vendor/README.md
+src/vendor/    SFX Workbench's dsp and io and Playhead's core, copied unchanged; see src/vendor/README.md
 film.html      the page scripts/film.mjs drives
 sounds/        CC0 test sounds
 docs/          ENGINE.md, RESEARCH.md, DATASET.md
@@ -31,8 +33,9 @@ docs/          ENGINE.md, RESEARCH.md, DATASET.md
 
 ## Rules
 
-1. **The engine stays pure:** no page, no Web Audio, no imports from `src/video` or `src/main.js`. ESLint enforces it.
-2. **Never edit `src/vendor`.** Change SFX Workbench, then copy again.
+1. **The engine stays pure:** no page, no Web Audio, no imports from `src/video`, `src/playhead` or `src/main.js`, so it
+   can move into SFX Workbench without Playhead. ESLint enforces it.
+2. **Never edit `src/vendor`.** Change SFX Workbench or Playhead, then copy again.
 3. **Scenes and films are functions of time.** No state between frames and no `Math.random()`, so the page and the renderer
    draw the same thing. Use `rnd(k, j)`.
 4. **Say what is synthetic.** If a layer does not come from the recording, name it in the README and the page footer.
@@ -49,6 +52,13 @@ docs/          ENGINE.md, RESEARCH.md, DATASET.md
 Add an entry to `ELEMENTS` (`crack`, `body`, `sub`, `tail` say how much of the plain hit stays) and a function of the same
 name to `PLAY` in `src/engine/elements.js`. Give it a colour in `TINT` and a case in `effect()` in `src/video/scene.js`.
 The tests render every style in every outcome and draw every scene.
+
+## Characters and layers
+
+`strike(C, params, true)` also returns `parts` (one stereo pair per layer); `finish()` groups them into the four `LAYERS` and
+gives each its share of the saturation (`saturateShare`), so they add up to the sound. Whatever a character adds must go into
+`parts` too. `strikeAs(character, C, params)` is `strike` plus a character. The message to SFX Workbench is described in its
+`src/app/sendlink.js`; change it only together with that file and Ballistic's sender.
 
 ## Release
 

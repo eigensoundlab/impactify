@@ -48,3 +48,21 @@ reports start delay, loudest 400 ms, true peak, mono loss and the share of sub.
 Measured on the nine test sounds, a nearest-centroid classifier that never saw the sound recognised 41 of 45 outcomes and
 104 of 117 styles from band levels over time. That shows the results differ measurably. It says nothing about how they
 sound; the listening tests are for that.
+
+## 5. Character (`src/playhead/character.js`)
+
+Optional, made with Playhead. The engine renders the layers apart, then:
+
+| Character | What happens |
+|---|---|
+| Punchy | Playhead's `arrange` searches moves of up to 60 ms and -4 to +2 dB for its goal "punch"; the crack and the element stay |
+| Wide | its "Widen the tails", from 25 ms after the peak and above 150 Hz; less for sounds that are wide already |
+| Epic | `arrange` for "big", its "Reverb on the tails" (1.4 to 2.8 s, attack dry), then width |
+| Performed | the recording's onsets after its heaviest moment strike the crack again; its activity curve steers element, tail and shards |
+
+What a tool adds is kept as the layer Space, so the layers still add up. An absorbed blow gets less reverb and width.
+
+Measured on the nine test sounds with the classifier above, outcomes recognised of 45: as made 41, Punchy 40, Wide 41, Epic 36,
+Performed 35. Long reverb and repeated strikes make the outcomes more alike. A plain weapon hit is nearly mono after its attack
+(channel correlation 0.91 to 0.99 on can, paper and gravel from 0.2 to 1 s); Wide brings that to 0.60 to 0.89. The attack
+starts no later in any character. None of this says which one sounds better.

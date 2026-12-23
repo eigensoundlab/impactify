@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- **Send to SFX Workbench:** a sound with its layers (hit, body, shell, element and tail) or a whole matched set goes into
+  SFX Workbench's library. The layers include their share of the saturation, so they add up to the sound.
+- **Character,** made with Playhead 0.4.0: Punchy (layers moved to strike together), Wide (what follows the hit spreads out),
+  Epic (size, long reverb, width) and Performed (the recording's rhythm strikes again and steers the element). Compare plays
+  the plain version first at the same loudness.
+- Settings changed while a sound is being made no longer mix up the result, and moving the map point clears an old set.
+
 ## [0.1.0] - 2026-12-23
 
 First version, grown out of the Impactify lab prototype for SFX Workbench.

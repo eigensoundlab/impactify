@@ -11,7 +11,7 @@
  */
 import * as D from '../vendor/sfxworkbench/dsp/index.js';
 
-import { SR, clamp, TAU, smooth, lerp, ms, peakOf, norm, even, filt, speed, saturate, piece } from './kit.js';
+import { SR, clamp, TAU, smooth, lerp, ms, peakOf, norm, even, filt, speed, saturate, saturateShare, piece } from './kit.js';
 import { ELEMENTS, buildUp, play } from './elements.js';
 export { SR };
 
@@ -138,16 +138,18 @@ export const ELEMENT_NAMES = Object.fromEntries(Object.entries(ELEMENTS).map(([k
 export const ELEMENT_NOTES = Object.fromEntries(Object.entries(ELEMENTS).map(([k, v]) => [k, v.note]));
 export const DEFAULTS = { force: 0.8, guard: 0, give: 0.2, size: 0.6, tail: 0.4, lead: 0.5, original: 0.25, power: 0.75, element: 'weapon', seed: 1 };
 
-/** Render one collision. Returns { ch: [L, R] (not levelled), contact (sample), outcome, layers }. */
-export function strike(C, params) {
+/** Render one collision. Returns { ch: [L, R] (not levelled), contact (sample), outcome, layers }. With `apart`, also
+ * parts: { layer name: [L, R] }, which add up to ch. */
+export function strike(C, params, apart = false) {
   const p = { ...DEFAULTS, ...params }, R = D.rng(p.seed * 7919 + 11), E = ELEMENTS[p.element], O = outcome(p), own_ = k => lerp(1, E[k] ?? 1, p.element === 'weapon' ? 0 : Math.min(1, p.power * 1.25));
   const leadN = p.lead > 0.02 ? ms(lerp(140, 620, p.lead * (0.4 + 0.6 * p.size)) * (E.build || 1)) : 0, T0 = leadN + ms(2);
   const total = T0 + Math.round(SR * (1.4 + 3.4 * p.tail + 1.4 * p.size));
-  const L = new Float32Array(total), Rr = new Float32Array(total), layers = [];
+  const L = new Float32Array(total), Rr = new Float32Array(total), layers = [], parts = {};
   const add = (name, x, at, gain, pan = 0, x2 = null, marks = null) => {
     if (gain < 1e-4 || !x.length) return;
+    const own = apart && (parts[marks ? 'Element' : name] ??= [new Float32Array(total), new Float32Array(total)]);
     const th = (clamp(pan, -1, 1) + 1) * Math.PI / 4, gl = Math.cos(th) * Math.SQRT2 * gain, gr = Math.sin(th) * Math.SQRT2 * gain, y = x2 || x;
-    for (let i = 0; i < x.length; i++) { const j = at + i; if (j >= 0 && j < total) { L[j] += x[i] * gl; Rr[j] += y[Math.min(i, y.length - 1)] * gr; } }
+    for (let i = 0; i < x.length; i++) { const j = at + i; if (j >= 0 && j < total) { const a = x[i] * gl, b = y[Math.min(i, y.length - 1)] * gr; L[j] += a; Rr[j] += b; if (own) { own[0][j] += a; own[1][j] += b; } } }
     if (marks) for (const [n, a, l, g] of marks) layers.push({ name: n, at: a, len: l, gain: g, element: true }); else layers.push({ name, at, len: x.length, gain });
   };
   // Another take uses other moments of the recording, not the same one re-pitched.
@@ -265,22 +267,36 @@ export function strike(C, params) {
     const a = make(), b = make(), w = even(a, 0.16, b);
     add('Tail', w, land + ms(14), tailGain * 3.2 * own_('tail'), 0, b);
   }
-  let ch = [L, Rr].map(c => filt(c, 'highpass', 24));
-  return { ch, contact: T0, outcome: O, layers, params: p };
+  const clean = pair => pair.map(c => filt(c, 'highpass', 24));
+  for (const k in parts) parts[k] = clean(parts[k]);
+  return { ch: clean([L, Rr]), ...(apart && { parts }), contact: T0, outcome: O, layers, params: p };
 }
 
 /* ---------- finishing and checks ---------- */
 
 const truePeak = ch => { let m = 0; for (const c of ch) { const p = peakOf(c), lim = p * 0.7; m = Math.max(m, p); for (let i = 12; i < c.length - 12; i++) if (Math.abs(c[i]) > lim) for (const d of [0.25, 0.5, 0.75]) m = Math.max(m, Math.abs(D.sincAt(c, i + d, 1))); } return m; };
+/** The four layers a sound is handed over in: few enough for SFX Workbench's layer stack. */
+export const LAYERS = { Hit: ['Crack', 'Original', 'Knock'], Body: ['Body', 'Sub'], Shell: ['Shell', 'Ricochet', 'Draw-in', 'Shards'], 'Element and tail': ['Element', 'Lead-in', 'Charge tone', 'Collapse', 'Tail', 'Space'] };
+function layered(parts, n) {
+  const out = {};
+  for (const [name, list] of Object.entries(LAYERS)) for (const k of list) if (parts[k]) { const o = out[name] ??= [new Float32Array(n), new Float32Array(n)]; parts[k].forEach((c, j) => { for (let i = 0; i < n; i++) o[j][i] += c[i] || 0; }); }
+  return out;
+}
 /** One gain and one saturation for a whole family, so a light block stays lighter than a full hit. */
 export function finish(list, drive = 1.6) {
+  // sounds rendered in parts keep them as `stems`: each layer takes its share of the saturation, so they add up to the sound
   const pk = Math.max(...list.map(s => Math.max(...s.ch.map(peakOf)))) || 1;
-  const out = list.map(s => ({ ...s, ch: s.ch.map(c => saturate(c.map(v => v / pk), drive)) }));
+  const out = list.map(({ parts, ...s }) => {
+    const x = s.ch.map(c => c.map(v => v / pk)), o = { ...s, ch: x.map(c => saturate(c, drive)) };
+    if (parts) { const l = layered(parts, x[0].length); o.stems = Object.entries(l).map(([name, ch]) => ({ name, ch: ch.map((c, j) => saturateShare(c.map(v => v / pk), x[j], drive)) })); }
+    return o;
+  });
   const tp = Math.max(...out.map(s => truePeak(s.ch))), g = D.dbToLin(-1) / tp;
   for (const s of out) {
     s.ch = s.ch.map(c => c.map(v => v * g));
     const thr = 10 ** (-60 / 20); let e = s.ch[0].length; while (e > s.contact + ms(120) && Math.abs(s.ch[0][e - 1]) < thr && Math.abs(s.ch[1][e - 1]) < thr) e--;
-    s.ch = s.ch.map(c => { const o = c.slice(0, e), f = Math.min(ms(8), e); for (let i = 0; i < f; i++) o[e - 1 - i] *= i / f; return o; });
+    const cut = c => { const o = c.slice(0, e), f = Math.min(ms(8), e); for (let i = 0; i < f; i++) o[e - 1 - i] *= i / f; return o; };
+    s.ch = s.ch.map(cut); if (s.stems) for (const t of s.stems) t.ch = t.ch.map(c => cut(c.map(v => v * g)));
     s.checks = checks(s);
   }
   return out;
@@ -299,6 +315,6 @@ export const FAMILY = [
   { label: 'Attack', guard: 0, give: 0.2 }, { label: 'Deflect', guard: 1, give: 0.05 }, { label: 'Heavy block', guard: null, give: 0.2 },
   { label: 'Absorb', guard: 1, give: 0.95 }, { label: 'Guard break', guard: 0.5, give: 0.2, minForce: 0.75 },
 ];
-export function family(C, params) {
-  return FAMILY.map(f => { const force = Math.max(params.force ?? DEFAULTS.force, f.minForce || 0); return { ...strike(C, { ...params, force, guard: f.guard === null ? clamp(force + 0.05, 0, 1) : f.guard, give: f.give }), label: f.label }; });
-}
+/** The settings of each member: [{ label, ...params }]. */
+export const familyParams = params => FAMILY.map(f => { const force = Math.max(params.force ?? DEFAULTS.force, f.minForce || 0); return { ...params, force, guard: f.guard === null ? clamp(force + 0.05, 0, 1) : f.guard, give: f.give, label: f.label }; });
+export const family = (C, params) => familyParams(params).map(({ label, ...p }) => ({ ...strike(C, p), label }));

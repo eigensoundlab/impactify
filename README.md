@@ -7,7 +7,7 @@ to implosion.
 An [eigensound lab](https://eigensound.com) research project, and a sibling of
 [SFX Workbench](https://github.com/eigensoundlab/SFXWorkbench). It runs entirely in the browser; no audio is uploaded.
 
-**Use it:** https://eigensoundlab.github.io/impactify/ (once GitHub Pages is switched on), or run it locally (below).
+**Use it:** https://eigensoundlab.github.io/impactify/, or run it locally (below).
 
 ## The idea
 
@@ -26,12 +26,16 @@ branch outward; lightning is leader steps, several return strokes and rolling th
 of your recording.
 
 What is synthetic: the sub, the bubbles in water and mud, the implosion's thumps and the charging tones. The rest comes
-from the recording.
+from the recording, including the reverb and width of a Character, which are processed from the same sound.
 
 ## What is in it
 
 - **Force and Guard map,** thirteen styles, and settings for element, guard, size, tail, lead-in and original sound.
 - **Matched set:** five outcomes from one recording, levels kept relative, saved as 24-bit WAV at 48 kHz.
+- **Character,** made with [Playhead](https://github.com/eigensoundlab/playhead): Punchy, Wide, Epic, or Performed, where the
+  recording's own rhythm strikes again and steers the element. **Compare** plays it after the plain version, equally loud.
+- **Send to SFX Workbench:** the sound with its layers, or the whole set, into its library (on the website, where both apps
+  share one site; the offline file saves instead).
 - **New take:** other moments of the recording and other grains, not the same sound at another pitch.
 - **Film:** short vertical videos of the scenes (4:5 and 9:16), played and recorded in the page or rendered with a script.
 - **In context:** judge a sound against a scene and a battle background. Half the scenes play the wrong outcome on
