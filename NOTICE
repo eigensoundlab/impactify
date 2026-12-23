@@ -1,0 +1,13 @@
+Impactify
+Copyright 2026 Daniel Sandner (https://orcid.org/0000-0002-1041-814X)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+src/vendor/sfxworkbench is the signal processing of SFX Workbench
+(https://github.com/eigensoundlab/SFXWorkbench), Copyright 2026 Daniel Sandner, Apache License 2.0.
+Its reverb uses the comb and all-pass tunings of Freeverb by Jezar at Dreampoint, released into the public domain.
+
+The eigensound lab logo (assets/eigensound-lab.svg, src/video/logo.js) is a mark of eigensound lab
+and is not licensed under the Apache License.
+
+The sounds in sounds/ are CC0; see sounds/README.md for their sources.

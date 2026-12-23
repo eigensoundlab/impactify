@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Impactify</title>
+<meta name="claude:search" content="A sound design tool that turns one short recording into weapon and spell impacts. You pick or drop a sound, set Force against Guard on a map, choose a style such as fire, frost, water, mud, air, lightning or implosion, and save a matched set of hit, deflect, block, absorb and guard break. It has listening tests and makes short vertical videos of the scenes. Grey studio look with amber accents, eigensound lab logo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Turn any recording into weapon and spell impacts: attack and defense sets, elements, listening tests and short videos. Runs in the browser; nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1 class="brand"><svg width="30" height="20" viewBox="0 0 26 18" aria-hidden="true"><path d="M0 9h6L9 0l3 18 3-9h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"/></svg>Impactify</h1>
+  <p class="tagline">Any recording in, weapon and spell impacts out: one blow, five outcomes, thirteen styles.</p>
+  <a class="lab" id="lab" href="https://eigensound.com" target="_blank" rel="noopener" aria-label="eigensound lab, opens eigensound.com"></a>
+</header>
+
+<main class="bench">
+  <section class="panel deck" aria-label="Sound and collision">
+    <div class="bar">
+      <label class="lb">Sound <select id="src"></select></label>
+      <span class="btn file">Open sound<input type="file" id="file" accept="audio/*,.wav,.aif,.aiff,.flac,.mp3,.ogg" aria-label="Open your own sound"></span>
+      <button class="btn" id="orig" type="button">Play original</button>
+      <button class="btn" id="base" type="button" title="SFX Workbench's Shotgun boom preset on the same sound, for comparison">Play preset</button>
+    </div>
+    <canvas id="pad" tabindex="0" role="application" aria-label="Force and Guard map. Arrow keys move the point, Enter plays."></canvas>
+    <canvas id="wave" role="img" aria-label="Waveform and layers of the current sound"></canvas>
+    <p id="stat" class="hint" role="status"></p>
+    <div class="bar"><button class="btn primary" id="play" type="button">Play</button><button class="btn" id="take" type="button" title="Another take from other moments of the recording">New take</button><button class="btn" id="save" type="button">Save WAV</button></div>
+  </section>
+  <section class="panel ctl" aria-label="Style and settings">
+    <h2>Style</h2>
+    <div id="els"></div>
+    <p id="note" class="hint"></p>
+    <h2>Settings</h2>
+    <div id="sliders"></div>
+  </section>
+</main>
+
+<section class="panel tools" aria-label="Tools">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-set" aria-controls="pane-set" aria-selected="true" type="button">Matched set</button>
+    <button class="tab" role="tab" id="tab-film" aria-controls="pane-film" aria-selected="false" type="button">Film</button>
+    <button class="tab" role="tab" id="tab-ctx" aria-controls="pane-ctx" aria-selected="false" type="button">In context</button>
+    <button class="tab" role="tab" id="tab-test" aria-controls="pane-test" aria-selected="false" type="button">Listening test</button>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-set" aria-labelledby="tab-set">
+    <p class="hint">The same blow against five guards, with the style and settings above. Levels stay relative, so a block is lighter than a hit.</p>
+    <div class="set" id="set"></div>
+    <div class="bar"><button class="btn primary" id="setgo" type="button">Make the set</button><button class="btn" id="setall" type="button" disabled>Play all</button><button class="btn" id="setsave" type="button" disabled>Save set (zip)</button></div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-film" aria-labelledby="tab-film" hidden>
+    <div class="filmgrid">
+      <div class="filmctl">
+        <p class="hint">A short vertical film: your recording first, then the scenes in rows, one after another, then all of them in quick succession. It uses the sound chosen above.</p>
+        <label class="lb">Idea <select id="fidea"></select></label>
+        <label class="lb">Title <input type="text" id="ftitle" maxlength="34"></label>
+        <label class="lb">Shown name <input type="text" id="fname" maxlength="40"></label>
+        <label class="lb">Format <select id="fformat"></select></label>
+        <div id="frows"></div>
+        <div class="bar"><button class="btn small" id="fadd" type="button">Add row</button></div>
+        <div class="bar"><button class="btn primary" id="fplay" type="button">Play film</button><button class="btn" id="frec" type="button">Record video</button></div>
+        <p class="hint" id="fstat" role="status"></p>
+      </div>
+      <canvas id="film" role="img" aria-label="Film preview"></canvas>
+    </div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-ctx" aria-labelledby="tab-ctx" hidden>
+    <p class="hint">A sound that seems off alone can work in a game, so judge it against a picture and a background. Half the time the scene plays the wrong outcome on purpose. If swapped sounds fit as often as the right ones, the picture does the work and the sound says little.</p>
+    <canvas id="scene" role="img" aria-label="A crash-test dummy throws an element at another dummy, who may hold a guard"></canvas>
+    <div class="bar"><button class="btn primary" id="cgo" type="button">Play a scene</button><button class="btn" id="cagain" type="button" disabled>Again</button><label class="chk"><input type="checkbox" id="cbg" checked>Battle background</label><label class="lb">Styles <select id="cel"><option value="">Any</option></select></label></div>
+    <div class="bar" id="fit"><button class="btn" type="button" disabled data-f="1">It fits</button><button class="btn" type="button" disabled data-f="0.5">Nearly</button><button class="btn" type="button" disabled data-f="0">Does not fit</button><button class="btn" id="ccopy" type="button" hidden>Copy results</button></div>
+    <p id="ctally" class="tally" role="status">No answers yet.</p>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-test" aria-labelledby="tab-test" hidden>
+    <p class="hint">Play a random result from a random sound, then name it. Guessing scores 1 in 5 for outcomes and 1 in 12 for styles. This tests whether they can be told apart, not whether they suit a game.</p>
+    <div class="bar"><button class="btn primary" id="tgo" type="button">Play a mystery sound</button><button class="btn" id="tagain" type="button" disabled>Again</button><label class="lb">Name the <select id="tmode"><option value="o">outcome</option><option value="e">style</option></select></label></div>
+    <div class="bar" id="guess"></div>
+    <p id="tally" class="tally" role="status">No answers yet.</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <p>Everything runs in this browser tab. No audio is uploaded. The crack, body, shell, shards, lead-in and tail come from your recording; the sub, the bubbles in water and mud, the implosion's thumps and the charging tones are synthetic.</p>
+  <p>Impactify <span id="ver"></span> · © 2026 Daniel Sandner (<a href="https://orcid.org/0000-0002-1041-814X" target="_blank" rel="noopener">ORCID</a>) · Apache License 2.0 · <a href="https://github.com/eigensoundlab/impactify" target="_blank" rel="noopener">Source on GitHub</a> · Signal processing from <a href="https://github.com/eigensoundlab/SFXWorkbench" target="_blank" rel="noopener">SFX Workbench</a> · More at <a href="https://eigensound.com" target="_blank" rel="noopener">eigensound.com</a></p>
+</footer>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

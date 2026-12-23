@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Used by scripts/film.mjs: draws a film one frame at a time and hands over its sound. Not part of the app. -->
+<html lang="en"><head><meta charset="utf-8"><title>Impactify film renderer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"></head>
+<body><canvas id="c"></canvas><script type="module">
+import * as D from './src/vendor/sfxworkbench/dsp/index.js';
+import { cast } from './src/engine/impactify.js';
+import { SOUNDS } from './src/sounds.js';
+import { makeFilm } from './src/video/make.js';
+import { FORMATS, FILM_IDEAS, timeline, filmAudio, drawFilm } from './src/video/film.js';
+let film, T; const c = document.getElementById('c'), g = c.getContext('2d', { alpha: false });
+window.film = {
+  async open(idea, sound, title) { const plan = FILM_IDEAS[idea], s = SOUNDS.find(q => q.id === sound); if (!plan || !s) throw new Error(`Unknown idea or sound. Ideas: ${Object.keys(FILM_IDEAS)}. Sounds: ${SOUNDS.map(q => q.id)}.`);
+    const w = D.decodeWav(await (await fetch(`sounds/${sound}.wav`)).arrayBuffer()), source = { ch: w.ch, sr: w.sr }; film = makeFilm({ title: title || plan.title, sourceName: s.short, source, cast: cast(w.ch, w.sr), rows: plan.rows }); T = timeline(film);
+    await Promise.all(['600 40px "Chakra Petch"', '500 30px "IBM Plex Sans"', '600 30px "IBM Plex Sans"'].map(f => document.fonts.load(f).catch(() => 0))); return { end: T.end, T }; },
+  size(f) { c.width = FORMATS[f].w; c.height = FORMATS[f].h; },
+  frame(t) { drawFilm(g, c.width, c.height, t, film, T); return c.toDataURL('image/jpeg', 0.93).slice(23); },
+  wav() { const a = filmAudio(film, T), b = D.encodeWav(a, 48000, 24, false); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return { data: btoa(s), lufs: D.lufs(a, 48000) }; },
+};
+</script></body></html>
