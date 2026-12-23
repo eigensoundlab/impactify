@@ -27,6 +27,15 @@ export function saturate(x, drive) {
   for (let i = 0; i < x.length; i++) { const u = x[i] * drive, f = F(u), d = u - u0; y[i] = Math.abs(d) < 1e-4 ? Math.tanh((u + u0) / 2) : (f - f0) / d; u0 = u; f0 = f; }
   return y;
 }
+/** The part of saturate(sum, drive) that belongs to x, one of the signals adding up to sum: the shares add up to the whole. */
+export function saturateShare(x, sum, drive) {
+  const whole = saturate(sum, drive), y = new Float32Array(x.length); let s0 = 0, x0 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const m = (sum[i] + s0) * drive / 2, d = Math.abs(sum[i] - s0) * drive / 2, w = Math.abs(m) > 1e-3 ? whole[i] / m : d > 1e-4 ? Math.tanh(d) / d : 1;
+    y[i] = w * (x[i] + x0) * drive / 2; s0 = sum[i]; x0 = x[i];
+  }
+  return y;
+}
 /** A piece of x from sample a, `len` samples, with a 0.5 ms fade in and a decay to silence at the end. */
 export function piece(x, a, len, decay = 0) {
   const n = Math.max(16, Math.min(len, x.length - a)), o = new Float32Array(n), fi = ms(0.5), fo = Math.round(n * 0.35);

@@ -3,6 +3,8 @@
 import * as D from './vendor/sfxworkbench/dsp/index.js';
 import * as I from './engine/impactify.js';
 import { ELEMENTS } from './engine/elements.js';
+import { CHARACTERS, PLAYHEAD_VERSION, strikeAs } from './playhead/character.js';
+import { workbenchLink } from './send.js';
 import { SOUNDS } from './sounds.js';
 import { drawScene } from './video/scene.js';
 import { FORMATS, FILM_IDEAS, timeline, filmAudio, drawFilm } from './video/film.js';
@@ -15,6 +17,7 @@ const PRESET = [{"type":"pitch","on":true,"p":{"st":-4,"sweep":false,"end":-12,"
 const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const names = Object.keys(I.ELEMENT_NAMES), STYLES = names.filter(k => k !== 'weapon'), pick = a => a[Math.floor(Math.random() * a.length)], tick = () => new Promise(r => setTimeout(r, 20));
 const P = { force: 0.8, guard: 0, give: 0.15, size: 0.6, tail: 0.4, lead: 0.5, original: 0.25, power: 0.75, element: 'weapon', seed: 1 };
+let character = 'plain';
 const cache = new Map(), own = new Map();
 let key = 'can', cur = null, set = null, ac = null, nodes = [], stale = true, toastT = 0;
 
@@ -68,12 +71,24 @@ function drawPad() {
   g.beginPath(); g.arc(px, py, r + 4, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(px, py, r + 2, 0, 7); g.fillStyle = '#141920'; g.fill(); for (let q = 0; q < 4; q++) { g.beginPath(); g.moveTo(px, py); g.arc(px, py, r, q * Math.PI / 2, (q + 1) * Math.PI / 2); g.closePath(); g.fillStyle = q % 2 ? '#efb03c' : '#141920'; g.fill(); }
 }
 { const c = $('#pad'); let on = false; const at = e => { const r = c.getBoundingClientRect(); P.force = 0.1 + 0.9 * D.clamp((e.clientX - r.left) / r.width, 0, 1); P.guard = guardAt(D.clamp((e.clientY - r.top) / r.height, 0, 1)); stale = true; drawPad(); };
-  c.addEventListener('pointerdown', e => { on = true; c.setPointerCapture(e.pointerId); at(e); }); c.addEventListener('pointermove', e => { if (on) at(e); }); c.addEventListener('pointerup', () => { if (on) { on = false; go(); } }); c.addEventListener('pointercancel', () => { on = false; });
+  c.addEventListener('pointerdown', e => { on = true; c.setPointerCapture(e.pointerId); at(e); }); c.addEventListener('pointermove', e => { if (on) at(e); }); c.addEventListener('pointerup', () => { if (on) { on = false; clearSet(); go(); } }); c.addEventListener('pointercancel', () => { on = false; });
   c.addEventListener('keydown', e => { const k = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[e.key]; if (k) { e.preventDefault(); P.force = D.clamp(P.force + k[0], 0.1, 1); P.guard = D.clamp(P.guard + k[1], 0, 1); stale = true; drawPad(); } else if (e.key === 'Enter') go(); }); }
 
 /* ---------- one sound ---------- */
-async function render() { if (!stale && cur) return cur; await tick(); const s = await load(key); [cur] = I.finish([I.strike(s.cast, P)]); stale = false; show(); return cur; }
-async function go() { try { const r = await render(); play(r.ch, I.SR); } catch (e) { fail(e); } }
+const now = () => JSON.stringify([key, character, P]);
+let job = 0, plays = 0, last = null;
+/** Render the current settings. Playhead's characters take a second or two; settings changed meanwhile win. */
+function render() {
+  if (!stale && cur) return last || Promise.resolve(cur);
+  const id = ++job, sig = now(), k = key, ch = character, p = { ...P };
+  last = (async () => {
+    if (ch !== 'plain') $('#stat').textContent = 'Playhead is reading the layers…';
+    await tick(); const s = await load(k), [f] = I.finish([await strikeAs(ch, s.cast, p)]); if (id !== job) return last;
+    cur = Object.assign(f, { name: `${slug(shortName(k))}_${p.element}_${slug(f.outcome.name)}${ch === 'plain' ? '' : '_' + ch}_${p.seed}` }); stale = now() !== sig; show(); return cur;
+  })();
+  last.catch(() => { if (id === job) last = null; }); return last;
+}
+async function go() { const n = ++plays; try { const f = await render(); if (n === plays) play(f.ch, I.SR); } catch (e) { fail(e); } }
 function wave(c, r, layers) {
   const v = fit(c); if (!v) return; const { g, W, H } = v, n = r.ch[0].length, top = layers ? H * 0.56 : H, mid = top / 2; g.fillStyle = css('--wave-out');
   for (let x = 0; x < W; x++) { let m = 0; for (let i = Math.floor(x * n / W), e = Math.floor((x + 1) * n / W); i < e; i++) m = Math.max(m, Math.abs(r.ch[0][i]), Math.abs(r.ch[1][i])); g.fillRect(x, mid - Math.max(0.5, m * mid * 0.94), 1, Math.max(1, 1.88 * m * mid)); }
@@ -85,7 +100,7 @@ function show() {
   $('#stat').textContent = `${cur.outcome.name}. ${warn}. ${c.seconds.toFixed(2)} s, hit at ${c.contactMs.toFixed(0)} ms, peak ${c.truePeakDb.toFixed(1)} dBTP, loudest 400 ms ${c.momentary.toFixed(1)} LUFS. Layers: ${[...new Set(cur.layers.map(l => l.name))].join(', ')}.`;
 }
 $('#play').onclick = go; $('#take').onclick = () => { P.seed++; stale = true; go(); };
-act('#save', async () => { const r = await render(); await save(`${slug(shortName(key))}_${P.element}_${slug(r.outcome.name)}_${P.seed}.wav`, wavOf(r), 'audio/wav'); });
+act('#save', async () => { const r = await render(); await save(r.name + '.wav', wavOf(r), 'audio/wav'); });
 act('#orig', async () => { const s = await load(key); play(D.matchPeak(s.ch, 0.85), s.sr); });
 act('#base', async () => { const s = await load(key), r = D.processChain(s, PRESET); play(D.matchPeak(r.ch, 0.89), r.sr); });
 
@@ -94,6 +109,14 @@ const GROUPS = ['Plain', 'Elements', 'States', 'Magic'];
 $('#els').innerHTML = GROUPS.map(g => `<div role="group" aria-label="${g}"><span>${g}</span><div class="bar">${names.filter(k => ELEMENTS[k].group === g).map(k => `<button class="btn small" type="button" data-e="${k}" aria-pressed="${k === P.element}">${I.ELEMENT_NAMES[k]}</button>`).join('')}</div></div>`).join('');
 const SL = { power: ['Element', v => (v < 0.02 ? 'off' : v < 0.4 ? 'hint' : v > 0.85 ? 'full' : 'strong')], give: ['Guard is', v => (v < 0.3 ? 'hard' : v > 0.6 ? 'soft' : 'between')], size: ['Size', v => (v < 0.3 ? 'small' : v > 0.7 ? 'huge' : 'medium')], tail: ['Tail', v => (v < 0.05 ? 'none' : v < 0.45 ? 'short' : 'long')], lead: ['Lead-in', v => (v <= 0.02 ? 'off' : 'on')], original: ['Original', v => Math.round(v * 100) + ' %'] };
 $('#sliders').innerHTML = Object.entries(SL).map(([k, [n]]) => `<label>${n}<input type="range" id="${k}" min="0" max="100" value="${P[k] * 100}"><output id="${k}-o"></output></label>`).join('');
+$('#chars').innerHTML = Object.entries(CHARACTERS).map(([k, c]) => `<button class="btn small" type="button" data-c="${k}" aria-pressed="${k === character}">${c.name}</button>`).join('');
+const charNote = () => { $('#cnote').textContent = CHARACTERS[character].note; $('#compare').disabled = character === 'plain'; };
+$('#chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; character = b.dataset.c; for (const q of $('#chars').querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); stale = true; charNote(); clearSet(); go(); });
+/** As made, then the chosen character, both at the quieter one's loudness: louder must not pass for better. */
+act('#compare', async () => {
+  const n = ++plays, r = await render(), s = await load(key), [a] = I.finish([await strikeAs('plain', s.cast, r.params)]), to = Math.min(a.checks.momentary, r.checks.momentary); if (n !== plays) return;
+  const at = x => { const g = D.dbToLin(to - x.checks.momentary); return x.ch.map(c => c.map(v => v * g)); }; stop(); play(at(a), I.SR, 0, true); play(at(r), I.SR, a.checks.seconds + 0.45, true); toast(`First as made, then ${CHARACTERS[r.character].name}, at the same loudness.`);
+});
 const labels = () => { for (const k in SL) $(`#${k}-o`).textContent = SL[k][1](P[k]); $('#note').textContent = I.ELEMENT_NOTES[P.element]; $('#power').disabled = P.element === 'weapon'; };
 for (const k in SL) { $('#' + k).addEventListener('input', e => { P[k] = e.target.value / 100; stale = true; labels(); if (k === 'give') drawPad(); }); $('#' + k).addEventListener('change', () => { clearSet(); go(); }); }
 $('#els').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; P.element = b.dataset.e; for (const q of $('#els').querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); stale = true; labels(); clearSet(); go(); });
@@ -114,11 +137,31 @@ for (const t of TABS) $('#tab-' + t).onclick = () => tab(t);
 /* ---------- matched set ---------- */
 const HINT = { Attack: 'no guard', Deflect: 'hard, strong guard', 'Heavy block': 'guard at its limit', Absorb: 'soft, strong guard', 'Guard break': 'force beats the guard' };
 function drawSet() { $('#set').innerHTML = I.FAMILY.map((f, i) => `<button type="button" data-i="${i}" ${set ? '' : 'disabled'}><b>${f.label}</b><canvas></canvas><small>${HINT[f.label]}</small></button>`).join(''); if (set) [...$('#set').children].forEach((b, i) => wave(b.querySelector('canvas'), set[i])); }
-function clearSet() { set = null; $('#setall').disabled = $('#setsave').disabled = true; drawSet(); }
+function clearSet() { set = null; $('#setall').disabled = $('#setsave').disabled = $('#setsend').disabled = true; drawSet(); }
 $('#set').addEventListener('click', e => { const b = e.target.closest('button'); if (b && set) play(set[b.dataset.i].ch, I.SR); });
-act('#setgo', async b => { b.textContent = 'Working…'; await tick(); try { set = I.finish(I.family((await load(key)).cast, P)); drawSet(); $('#setall').disabled = $('#setsave').disabled = false; } finally { b.textContent = 'Make the set'; } });
+act('#setgo', async b => {
+  const sig = now(), k = key, ch = character, el = P.element, C = (await load(k)).cast, list = [];
+  try {
+    for (const { label, ...p } of I.familyParams({ ...P })) { b.textContent = `Working, ${list.length + 1} of ${I.FAMILY.length}…`; await tick(); const r = await strikeAs(ch, C, p); delete r.parts; list.push({ ...r, label }); }
+    if (now() !== sig) { toast('The settings changed while the set was made. Make it again.', true); return; }
+    set = I.finish(list); const base = `${slug(shortName(k))}_${el}${ch === 'plain' ? '' : '_' + ch}`; set.base = base; set.group = `${shortName(k)}, ${I.ELEMENT_NAMES[el]} set`; for (const s of set) s.name = `${base}_${slug(s.label)}`;
+    drawSet(); $('#setall').disabled = $('#setsave').disabled = $('#setsend').disabled = false;
+  } finally { b.textContent = 'Make the set'; }
+});
 $('#setall').onclick = () => { stop(); let t = 0; for (const s of set) { play(s.ch, I.SR, t, true); t += s.ch[0].length / I.SR + 0.35; } };
-$('#setsave').onclick = () => { const n = slug(shortName(key)); save(`${n}_${P.element}_set.zip`, D.zip(set.map(s => ({ name: `${n}_${P.element}_${slug(s.label)}.wav`, data: wavOf(s) }))), 'application/zip').catch(fail); };
+$('#setsave').onclick = () => { save(`${set.base}_set.zip`, D.zip(set.map(s => ({ name: s.name + '.wav', data: wavOf(s) }))), 'application/zip').catch(fail); };
+
+/* ---------- send to SFX Workbench ---------- */
+const bench = workbenchLink(toast), wav32 = ch => { const w = D.encodeWav(ch, I.SR, 32, true); return w instanceof ArrayBuffer ? w : w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength); };
+for (const id of ['#send', '#setsend', '#withlayers']) $(id).hidden = !bench.url || !!artifact;
+$('#send').onclick = async () => {
+  try {
+    if (stale || !cur) { await render(); toast('The sound was still being made. It is ready now: send again.'); return; }   // a window may only open inside the click
+    const layers = $('#layers').checked ? cur.stems : [], files = [{ name: cur.name + '.wav', bytes: wav32(cur.ch), role: 'mix' }, ...layers.map(l => ({ name: `${cur.name}_${slug(l.name)}.wav`, bytes: wav32(l.ch), role: 'stem' }))];
+    bench.send(files, 'Impactify', layers.length ? `the sound and its ${layers.length} layers` : 'the sound');
+  } catch (e) { fail(e); }
+};
+$('#setsend').onclick = () => { try { bench.send(set.map(s => ({ name: s.name + '.wav', bytes: wav32(s.ch), role: 'mix' })), set.group, `the set of ${set.length}`); } catch (e) { fail(e); } };
 
 /* ---------- film ---------- */
 let film = null, filmT = null, filmRaf = 0, rec = null, rows = [];
@@ -177,6 +220,7 @@ $('#ccopy').onclick = async () => { const t = ['saw\theard\tstyle\tsound\tbackgr
 /* ---------- start ---------- */
 function redraw() { drawPad(); if (cur) show(); if (!$('#pane-set').hidden) drawSet(); if (!$('#pane-ctx').hidden && !ctx) scene(-0.16); if (!filmRaf) preview(); }
 $('#lab').innerHTML = `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${LOGO.d}"/></svg>`; $('#ver').textContent = VERSION;
-options(); labels(); clearSet(); idea();
+$('#phver').textContent = PLAYHEAD_VERSION;
+options(); labels(); charNote(); clearSet(); idea();
 new ResizeObserver(redraw).observe(document.body); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw); new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (document.fonts) document.fonts.ready.then(redraw);
 render().catch(fail);

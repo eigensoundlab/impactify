@@ -7,6 +7,9 @@ src/vendor/sfxworkbench is the signal processing of SFX Workbench
 (https://github.com/eigensoundlab/SFXWorkbench), Copyright 2026 Daniel Sandner, Apache License 2.0.
 Its reverb uses the comb and all-pass tunings of Freeverb by Jezar at Dreampoint, released into the public domain.
 
+src/vendor/playhead is the core of Playhead (https://github.com/eigensoundlab/playhead),
+Copyright 2026 Daniel Sandner, Apache License 2.0.
+
 The eigensound lab logo (assets/eigensound-lab.svg, src/video/logo.js) is a mark of eigensound lab
 and is not licensed under the Apache License.
 

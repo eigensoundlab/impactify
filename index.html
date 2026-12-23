@@ -29,12 +29,15 @@
     <canvas id="pad" tabindex="0" role="application" aria-label="Force and Guard map. Arrow keys move the point, Enter plays."></canvas>
     <canvas id="wave" role="img" aria-label="Waveform and layers of the current sound"></canvas>
     <p id="stat" class="hint" role="status"></p>
-    <div class="bar"><button class="btn primary" id="play" type="button">Play</button><button class="btn" id="take" type="button" title="Another take from other moments of the recording">New take</button><button class="btn" id="save" type="button">Save WAV</button></div>
+    <div class="bar"><button class="btn primary" id="play" type="button">Play</button><button class="btn" id="take" type="button" title="Another take from other moments of the recording">New take</button><button class="btn" id="save" type="button">Save WAV</button><button class="btn" id="send" type="button" title="Opens SFX Workbench and puts the sound in its library" hidden>Send to SFX Workbench</button><label class="chk" id="withlayers" title="Hit, body, shell, and element and tail as separate sounds that add up to the whole" hidden><input type="checkbox" id="layers" checked>with layers</label></div>
   </section>
   <section class="panel ctl" aria-label="Style and settings">
     <h2>Style</h2>
     <div id="els"></div>
     <p id="note" class="hint"></p>
+    <h2>Character</h2>
+    <div class="bar"><div class="bar" id="chars" role="group" aria-label="Character"></div><button class="btn small" id="compare" type="button" title="Plays the sound as made, then with this character, equally loud">Compare</button></div>
+    <p id="cnote" class="hint"></p>
     <h2>Settings</h2>
     <div id="sliders"></div>
   </section>
@@ -50,7 +53,7 @@
   <div class="pane" role="tabpanel" id="pane-set" aria-labelledby="tab-set">
     <p class="hint">The same blow against five guards, with the style and settings above. Levels stay relative, so a block is lighter than a hit.</p>
     <div class="set" id="set"></div>
-    <div class="bar"><button class="btn primary" id="setgo" type="button">Make the set</button><button class="btn" id="setall" type="button" disabled>Play all</button><button class="btn" id="setsave" type="button" disabled>Save set (zip)</button></div>
+    <div class="bar"><button class="btn primary" id="setgo" type="button">Make the set</button><button class="btn" id="setall" type="button" disabled>Play all</button><button class="btn" id="setsave" type="button" disabled>Save set (zip)</button><button class="btn" id="setsend" type="button" disabled hidden>Send set to SFX Workbench</button></div>
   </div>
   <div class="pane" role="tabpanel" id="pane-film" aria-labelledby="tab-film" hidden>
     <div class="filmgrid">
@@ -84,7 +87,7 @@
 </section>
 
 <footer class="foot">
-  <p>Everything runs in this browser tab. No audio is uploaded. The crack, body, shell, shards, lead-in and tail come from your recording; the sub, the bubbles in water and mud, the implosion's thumps and the charging tones are synthetic.</p>
+  <p>Everything runs in this browser tab. No audio is uploaded. The crack, body, shell, shards, lead-in and tail come from your recording; the sub, the bubbles in water and mud, the implosion's thumps and the charging tones are synthetic. Characters are made with <a href="https://github.com/eigensoundlab/playhead" target="_blank" rel="noopener">Playhead</a> <span id="phver"></span>; the reverb and width they add are processed from the same sound.</p>
   <p>Impactify <span id="ver"></span> · © 2026 Daniel Sandner (<a href="https://orcid.org/0000-0002-1041-814X" target="_blank" rel="noopener">ORCID</a>) · Apache License 2.0 · <a href="https://github.com/eigensoundlab/impactify" target="_blank" rel="noopener">Source on GitHub</a> · Signal processing from <a href="https://github.com/eigensoundlab/SFXWorkbench" target="_blank" rel="noopener">SFX Workbench</a> · More at <a href="https://eigensound.com" target="_blank" rel="noopener">eigensound.com</a></p>
 </footer>
 <div id="toast" class="toast" role="status" hidden></div>
