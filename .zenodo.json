@@ -1,0 +1,16 @@
+{
+  "title": "Impactify",
+  "upload_type": "software",
+  "description": "<p>Impactify is a browser tool and research bench that turns any recording into weapon and spell impacts. One collision model, force against guard, gives matched attack and defense sets (hit, deflect, heavy block, absorb, guard break). Elements such as fire, frost, water, mud, air, lightning and implosion are timed processes voiced with grains of the recording. It includes listening tests, one of them against a picture with swapped sounds as a control, and makes short videos of the results. Everything runs in the browser; no audio is uploaded.</p>",
+  "creators": [
+    { "name": "Sandner, Daniel", "orcid": "0000-0002-1041-814X" }
+  ],
+  "license": "Apache-2.0",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": ["sound design", "game audio", "impact sounds", "weapon sounds", "sound synthesis", "procedural audio", "foley", "web audio"],
+  "related_identifiers": [
+    { "identifier": "https://eigensoundlab.github.io/impactify/", "relation": "isDocumentedBy", "resource_type": "other" },
+    { "identifier": "10.5281/zenodo.25106102", "relation": "isDerivedFrom", "resource_type": "software", "scheme": "doi" }
+  ]
+}
